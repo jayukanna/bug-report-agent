@@ -1,0 +1,212 @@
+{
+  "name": "Bug Report Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d7465eaf-919b-4eca-b4a4-a9ef553d5117",
+      "name": "When chat message received",
+      "webhookId": "ce5009d3-5919-4860-8d35-52d407b1e8dc"
+    },
+    {
+      "parameters": {
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a QA engineer. The user will paste the error from a failed Playwright test. Write a bug report from it as one JSON object with exactly these 5 text fields: title: short summary of the bug steps: steps to reproduce, or \"Not provided\" if the error does not list any expected: what should happen actual: what happened severity: Low, Medium, High or Critical Use only facts from the error. Do not guess."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0f579062-81df-4a19-b178-e3171f7922d9",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama3.2:3b",
+        "options": {
+          "format": "json"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        224,
+        224
+      ],
+      "id": "268a5477-6252-4cd4-afe9-849cbd42d37a",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "9daQotO555cwdhJK",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst bug = typeof raw.text === 'string' ? JSON.parse(raw.text) : raw;\n\nconst problems = [];\n\nfor (const field of ['title', 'steps', 'expected', 'actual', 'severity']) {\n  if (!bug[field]) problems.push(field + ' is missing');\n}\n\nif (!['Low', 'Medium', 'High', 'Critical'].includes(bug.severity)) {\n  problems.push('severity is not allowed');\n}\n\nreturn [{ json: { ...bug, problems } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        0
+      ],
+      "id": "00f89c53-7360-4d3d-b778-ea80c63dda1e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10000",
+          "mode": "list",
+          "cachedResultName": "TeamTheMagic"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10006",
+          "mode": "list",
+          "cachedResultName": "Bug"
+        },
+        "summary": "={{ $json.title }}",
+        "additionalFields": {
+          "description": "={{ \"AI DRAFT - please review before use\\n\\nSteps: \" + $json.steps + \"\\n\\nExpected: \" + $json.expected + \"\\n\\nActual: \" + $json.actual + \"\\n\\nSuggested severity: \" + $json.severity }}"
+        }
+      },
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "0e420d1e-816f-45dc-8015-501487c64779",
+      "name": "Create an issue",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "velsptPA3vzCDTRR",
+          "name": "Jira SW Cloud account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "530047bc-fde4-41a8-bf22-932a92f34607",
+              "leftValue": "={{ $json.problems.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        816,
+        0
+      ],
+      "id": "59b884fe-c716-4cec-9f46-53b436b1d2a4",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Create an issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ffdcb073-8dfe-46b6-be12-2b9834c7555f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "91e5c03e75b36b5f812c2ff8a351ad3cf41a02f816edf23a54699818408d3ded"
+  },
+  "nodeGroups": [],
+  "id": "uzLhtjusEj6IWtKA",
+  "tags": []
+}
