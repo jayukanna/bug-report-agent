@@ -59,7 +59,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = $input.first().json;\nconst bug = typeof raw.text === 'string' ? JSON.parse(raw.text) : raw;\n\nconst problems = [];\n\nfor (const field of ['title', 'steps', 'expected', 'actual', 'severity']) {\n  if (!bug[field]) problems.push(field + ' is missing');\n}\n\nif (!['Low', 'Medium', 'High', 'Critical'].includes(bug.severity)) {\n  problems.push('severity is not allowed');\n}\n\nreturn [{ json: { ...bug, problems } }];"
+        "jsCode": "const raw = $input.first().json;\nconst bug = typeof raw.text === 'string' ? JSON.parse(raw.text) : raw;\n\nconst problems = [];\n// Copy expected and actual straight from the pasted error, not from the AI\nconst error = $('When chat message received').first().json.chatInput;\nbug.expected = error.match(/Expected[^:\\n]*:\\s*\"([^\"]*)\"/)?.[1];\nbug.actual = error.match(/Received[^:\\n]*:\\s*\"([^\"]*)\"/)?.[1];\n\nfor (const field of ['title', 'steps', 'expected', 'actual', 'severity']) {\n  if (!bug[field]) problems.push(field + ' is missing');\n}\n\nif (!['Low', 'Medium', 'High', 'Critical'].includes(bug.severity)) {\n  problems.push('severity is not allowed');\n}\nif (bug.expected?.trim() === bug.actual?.trim()) problems.push('expected and actual are the same');\nreturn [{ json: { ...bug, problems } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -201,7 +201,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "ffdcb073-8dfe-46b6-be12-2b9834c7555f",
+  "versionId": "406bb942-0532-4d5c-9c60-60af67cb7283",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "91e5c03e75b36b5f812c2ff8a351ad3cf41a02f816edf23a54699818408d3ded"
