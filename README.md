@@ -1,5 +1,3 @@
-# bug-report-agent
-Bug Report Agent
 # Bug Report Agent (n8n + Ollama + Jira)
 
 Turns a failed Playwright test error into a draft Jira bug, using a free local AI model.
@@ -14,7 +12,7 @@ Turns a failed Playwright test error into a draft Jira bug, using a free local A
 ![Ticket blocked](bad-path.png)
 
 ## How to run
-Start Ollama and n8n, import bug-report-agent.json, then add your own Ollama and Jira credentials.
+Start Ollama and n8n, import Bug Report Agent.json, then add your own Ollama and Jira credentials.
 
 ## What I found
 - Without steps, the AI made them up. With steps, it used mine
